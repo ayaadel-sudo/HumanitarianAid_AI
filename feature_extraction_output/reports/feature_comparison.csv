@@ -1,0 +1,3 @@
+Method,Samples,Features,Vocabulary Size,Non-zero values,Sparsity (%)
+BoW - Unigrams,21046,24852,24852,266067,99.95
+TF-IDF - Unigrams + Bigrams,21046,206511,206511,523407,99.99
