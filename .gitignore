@@ -1,0 +1,7 @@
+*.csv
+*.pkl
+*.joblib
+*.npz
+*.zip
+models/
+__pycache__/

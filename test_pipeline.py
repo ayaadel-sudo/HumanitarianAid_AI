@@ -51,8 +51,8 @@ with open("TEST_RESULTS.md", "w") as f:
 
 | Bug | Owner | Status / fix |
 |---|---|---|
-| "need" is cleaned to "ne" (the "ed" ending is removed) | Person 2 | Open |
-| "Delmas" is cleaned to "delma" | Person 2 | Open |
+| "need" was cleaned to "ne" | Person 2 (fixed during integration) | Fixed: words ending in "eed" are kept; model rebuilt |
+| "Delmas" is cleaned to "delma" (final "s" removed) | Person 2 | Known limitation; NER uses the original text |
 | Uploaded vectorizers.pkl (206511 features, same as our rebuild) does not match Models.ipynb (172387), so models saved from that run cannot use it | Persons 3, 4, 5 | Open: retrain or send the matching vectorizer |
 | Saved SVM, thresholds and label list not received | Persons 4 and 5 | Workaround: rebuilt with build_model.py |
 | similarity.py fits its own TF-IDF, not Person 3's vectorizer | Persons 3 and 7 | Open, works for now |

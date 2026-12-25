@@ -53,7 +53,7 @@ def lemmatize_token_fallback(token):
         if len(base) > 2 and base[-1] == base[-2]:
             base = base[:-1]
         return base
-    if len(token) > 3 and token.endswith("ed"):
+    if len(token) > 3 and token.endswith("ed") and not token.endswith("eed"):
         base = token[:-2]
         if len(base) > 2 and base[-1] == base[-2]:
             base = base[:-1]
