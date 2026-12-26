@@ -24,9 +24,9 @@ SVM is the recommended overall choice because it leads on the three F1 aggregate
 3. Root `main.py` currently calls the TF-IDF implementation in root `similarity.py`. Person 7's `team_work/person 7/embeddings.py` contains a Sentence-Transformer approach, but it is not yet connected to the app. The team plan mentions embeddings, so this is a genuine integration gap.
 4. The NER documentation reports that locations are more reliable than organizations and persons. Location counts are the most defensible NER summary; person entities should not be used for decisions.
 5. The repository intentionally ignores CSV files and generated model files. As a result, the README must explain how to supply data and build models before a clean clone can run.
-6. The fallback lemmatizer preserves `need` in the current GitHub version, but the broad trailing-`s` rule still changes `Delmas` to `delma`. NER sees the original text, but classification and TF-IDF similarity see processed text.
+6. The fallback lemmatizer now preserves both `need` and `Delmas`. NER continues to receive the original report text, while classification and TF-IDF similarity receive processed text.
 
-## Recommended final architecture
+## Fixes and verification\n\n- Dataset resolution supports the repository root and `team_work/person_1_dataset/`.\n- The local SVM rebuild produced 206,599 TF-IDF features and test Macro F1 0.5490; this is distinct from the team's comparison CSV result.\n- The classifier and vectorizer are generated together, with label/threshold count checks at load time.\n- Similarity reuses a fitted TF-IDF corpus index instead of refitting for each query.\n- Missing spaCy `en_core_web_sm` produces an actionable installation message.\n- The automated smoke tests passed 13 checks; live NER was skipped because the spaCy language model was not installed.\n\n## Recommended final architecture
 
 ```text
 Raw report
