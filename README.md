@@ -37,7 +37,7 @@ python -m spacy download en_core_web_sm
 
 ### Required local data
 
-Place these files beside `main.py` (repository root):
+Place these files either beside `main.py` (repository root) or in `team_work/person_1_dataset/` (the integration code searches both locations):
 
 - `train.csv`
 - `validation.csv`
@@ -69,7 +69,7 @@ The team's saved test-set comparison reports:
 
 SVM is the strongest overall candidate on Macro F1, Weighted F1, and Micro F1, and it has the best per-label F1 for 26 of 34 labels. Logistic Regression has higher Macro Recall, so model choice depends on the evaluation priority. Rare labels remain difficult; do not describe the classifier as perfect.
 
-The integration rebuild script uses a balanced `OneVsRestClassifier(LinearSVC(C=0.5))` with one threshold per label selected on validation data. The test-set metrics above come from the team's comparison CSV; rebuilding the model locally does not automatically reproduce those exact scores unless preprocessing, features, labels, and split order match the model experiment.
+The integration rebuild fits the vectorizer and classifier together and selects one threshold per label on validation data. A local rebuild in the review environment produced 206,599 TF-IDF features and test Macro F1 0.5490; this is a separate run, not a reproduction of the team's comparison CSV.
 
 ## Important limitations / pending integration work
 
@@ -87,3 +87,11 @@ The integration rebuild script uses a balanced `OneVsRestClassifier(LinearSVC(C=
 2. Explain the predicted categories separately from extracted entities.
 3. Show the most similar reports and clarify that similarity is not event verification.
 4. Show the summary and explain that counts refer to reports/messages, not unique affected people.
+
+
+## Integration fixes
+
+- Dataset discovery accepts the repository root or `team_work/person_1_dataset/`.
+- Preprocessing preserves `need` and proper-name endings such as `Delmas`.
+- TF-IDF similarity reuses a fitted corpus index across queries.
+- Missing spaCy `en_core_web_sm` produces an actionable installation message.
