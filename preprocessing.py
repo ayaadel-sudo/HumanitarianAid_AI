@@ -30,11 +30,7 @@ def stem_tokens(tokens):
     return [STEMMER.stem(token) for token in tokens]
 
 def lemmatize_token_fallback(token):
-    """
-    Conservative rule-based fallback.
-    For full WordNet lemmatization, install/download the NLTK wordnet corpus.
-    This fallback avoids a runtime corpus download and handles common inflections.
-    """
+    """Conservative local fallback; avoids requiring an NLTK corpus download."""
     irregular = {
         "children": "child", "men": "man", "women": "woman",
         "people": "person", "mice": "mouse", "geese": "goose",
@@ -53,6 +49,7 @@ def lemmatize_token_fallback(token):
         if len(base) > 2 and base[-1] == base[-2]:
             base = base[:-1]
         return base
+    # Do not strip -ed from words such as "need" and "feed".
     if len(token) > 3 and token.endswith("ed") and not token.endswith("eed"):
         base = token[:-2]
         if len(base) > 2 and base[-1] == base[-2]:
@@ -64,12 +61,12 @@ def lemmatize_token_fallback(token):
         if token.endswith(("ches", "shes", "xes", "zes", "sses")):
             return token[:-2]
         return token[:-1]
-    if len(token) > 3 and token.endswith("s") and not token.endswith(("ss", "us", "is")):
+    # Protect common proper-name endings (e.g. Delmas, Lagos, Paris).
+    if len(token) > 3 and token.endswith("s") and not token.endswith(("ss", "us", "is", "as", "os")):
         return token[:-1]
     return token
 
 def lemmatize_tokens(tokens):
-    """Use a safe local fallback so the pipeline does not depend on downloaded corpora."""
     return [lemmatize_token_fallback(token) for token in tokens]
 
 def preprocess_text(text):
