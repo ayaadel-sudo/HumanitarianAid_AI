@@ -55,7 +55,7 @@ Raw humanitarian report
 | `app.py` | Optional Streamlit user interface |
 | `notebooks/` | Main Colab run notebook and reproducible experiments |
 | `team_work/` | Original team notebooks, member work and supporting documentation |
-| `docs/` | Project architecture, data and evaluation notes |
+| `docs/` | [Project guide](docs/PROJECT_GUIDE.md): architecture, data splits and evaluation notes |
 | `test_pipeline.py` | Person 8 integration smoke tests |
 | `TEST_RESULTS.md` | Test status and known limitations |
 | `requirements.txt` | Python dependencies |
