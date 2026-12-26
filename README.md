@@ -1,40 +1,66 @@
 # HumanitarianAid AI
 
-Submit an English report and get its categories, named entities and similar reports, plus a summary of frequent locations and categories.
+An NLP system for humanitarian reports. Given an English report, the pipeline aims to return predicted need categories, named entities, similar reports, and aggregate summaries.
 
-**Status:** the full pipeline works. The SVM is rebuilt with `build_model.py` until the team's saved files are available.
+## Current integration status
 
-## Files
-Put these in one folder: `main.py`, `app.py`, `test_pipeline.py`, `preprocessing.py`, `ner.py`, `similarity.py`, `train.csv`, `validation.csv`, `test.csv`, `build_model.py`.
+The Person 8 integration code is present in this repository. The model comparison table in `Models/overall_model_comparison.csv` selects **SVM** on the reported test metrics: Macro F1 0.5374, Weighted F1 0.7510, and Micro F1 0.7224. This is a comparative result, not evidence that every category is reliable.
+
+**Important reproducibility note:** the supplied precomputed TF-IDF matrices contain 206,511 features, while rebuilding a vectorizer from the raw CSVs with the current Person 8 preprocessing produces a different feature space (206,297 features in the integration check). The model comparison notebook uses `processed_text` from preprocessed CSVs. Therefore, `build_model.py` is a fallback rebuild, not a bit-for-bit reproduction of the reported model until the exact preprocessing outputs/vectorizer and trained model artifacts are supplied.
+
+## Project files
+
+Keep these integration files together:
+- `main.py` — orchestrates classification, NER, similarity, and summary.
+- `preprocessing.py` — text normalization used by the integration script.
+- `ner.py` — spaCy-based entity extraction (Person 6).
+- `similarity.py` — TF-IDF cosine similarity (Person 7).
+- `build_model.py` — fallback SVM training script.
+- `app.py` — Streamlit interface.
+- `test_pipeline.py` — integration checks.
+
+The runtime expects `train.csv`, `validation.csv`, and `test.csv` in the repository root. In the supplied project archive, these files are under `person_1_dataset/`; copy them to the root before running the commands below. They are not currently tracked at the repository root.
 
 ## Setup
-    pip install pandas scikit-learn nltk spacy streamlit
-    python -m spacy download en_core_web_sm
+
+```bash
+python -m venv .venv
+# Windows:
+.venv\\Scripts\\activate
+# macOS/Linux:
+source .venv/bin/activate
+
+pip install -r requirements.txt
+python -m spacy download en_core_web_sm
+```
 
 ## Run
-    python build_model.py          # run once first
-    python main.py                 # type one report
-    python main.py --summary       # summary of test.csv
-    streamlit run app.py           # web interface
-    python test_pipeline.py        # tests
 
-## Model
-LinearSVC (C=0.5, balanced), TF-IDF unigrams and bigrams, one threshold per label, 34 labels. Settings come from the team's `Models.ipynb`.
+```bash
+python build_model.py
+python main.py
+python main.py --report "We need drinking water and food in Delmas."
+python main.py --summary
+streamlit run app.py
+python test_pipeline.py
+```
 
-## Interfaces
-| Function | Input | Output |
-|---|---|---|
-| `preprocess_text(text)` | str | dict, uses `processed_text` |
-| `extract_entities(text)` | original str | dict: `locations`, `organizations`, `persons` |
-| `compute_tfidf_similarity(df, column, query_index, top_n)` | DataFrame | list of `index`, `text`, `score` |
+Run `build_model.py` once before category prediction if the `models/` artifacts are not already present.
 
-## Demo (about 3 minutes)
-1. Submit: "We are trapped at Delmas 33 in Port-au-Prince, we need water and food."
-2. Explain the entities and the similar reports.
-3. Submit an empty report to show error handling.
-4. Open the summary.
+## Model selection
 
-## Limitations
-- English only.
-- A high similarity score does not mean two reports describe the same event.
-- Location counts depend on NER accuracy.
+The supplied comparison reports:
+- SVM: Macro F1 0.5374, Weighted F1 0.7510, Micro F1 0.7224.
+- Logistic Regression: Macro F1 0.5109, Weighted F1 0.7293, Micro F1 0.6842.
+- Naive Bayes: Macro F1 0.3490, Weighted F1 0.6267, Micro F1 0.5471.
+
+SVM is the strongest overall candidate on these three F1 measures. Logistic Regression has higher Macro Recall (0.6892 vs SVM 0.6288), so the choice depends on whether recall or overall F1 is the priority. Rare labels remain weak and must be reported as a limitation.
+
+## Known limitations
+
+- English-only processing.
+- NER requires the separate `en_core_web_sm` spaCy model.
+- Similarity scores indicate lexical similarity, not proof that reports describe the same event.
+- Similarity currently fits TF-IDF for each query; this is correct for the prototype but can be optimized.
+- Rare labels have very small support and unstable per-label scores.
+- The current fallback training script does not reproduce the exact feature space used by the comparison notebook.
