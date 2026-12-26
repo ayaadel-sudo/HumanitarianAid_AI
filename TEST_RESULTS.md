@@ -1,26 +1,36 @@
-# End-to-end test results
+# Integration test results
 
-Classifier loaded: yes
+**Review date:** 2026-12-26  
+**Role:** Person 8 — System Integration, Testing, and Final Summary
 
-| Test | Input | Expected | Result |
-|---|---|---|---|
-| Normal report | Delmas 33 request | Delmas, Port-au-Prince, Red Cross, 3 similar | PASS |
-| All capitals | HELP US IN JACMEL | Jacmel found | PASS |
-| No location | Thank you very much | No locations | PASS |
-| Symbols only | !!! ??? ... | No similar reports, no crash | PASS |
-| Empty report | '' | Clear error message | PASS |
-| Spaces only | '   ' | Clear error message | PASS |
-| Categories | We need drinking water and food | water and food predicted | PASS |
-| Location summary | 3 short reports | Jacmel = 2 | PASS |
-| Preprocessing keeps 'need' | we need water | 'need' stays | PASS |
+The tests were rerun using the uploaded dataset splits placed in `team_work/person_1_dataset/`. The SVM was rebuilt with a vectorizer fitted in the same run.
 
-## Integration bugs and fixes
-
-| Bug | Owner | Status / fix |
+| Check | Result | Notes |
 |---|---|---|
-| "need" was cleaned to "ne" | Person 2 (fixed during integration) | Fixed: words ending in "eed" are kept; model rebuilt |
-| "Delmas" is cleaned to "delma" (final "s" removed) | Person 2 | Known limitation; NER uses the original text |
-| Uploaded vectorizers.pkl (206511 features, same as our rebuild) does not match Models.ipynb (172387), so models saved from that run cannot use it | Persons 3, 4, 5 | Open: retrain or send the matching vectorizer |
-| Saved SVM, thresholds and label list not received | Persons 4 and 5 | Workaround: rebuilt with build_model.py |
-| similarity.py fits its own TF-IDF, not Person 3's vectorizer | Persons 3 and 7 | Open, works for now |
-| Similarity needs a row index, not new text | Person 8 | Fixed in main.py: the new report is added as the last row |
+| Preserve `need` | PASS | No longer reduced to `ne`. |
+| Preserve `Delmas` | PASS | Proper-name ending is preserved. |
+| Regular plural lemmatization | PASS | e.g. `reports` becomes `report`. |
+| Dataset discovery | PASS | Finds the team's nested dataset folder. |
+| SVM training | PASS | 34 labels; 206,599 TF-IDF features. |
+| Local rebuild test Macro F1 | PASS | 0.5490; separate from supplied comparison CSV metrics. |
+| Model artifact loading | PASS | Matching vectorizer, classifier, labels, thresholds. |
+| Water/food smoke prediction | PASS | Both categories appeared in the smoke prediction. |
+| Similarity repeated queries | PASS | Reuses the fitted corpus index. |
+| Empty input validation | PASS | Raises a clear ValueError. |
+| Integrated output structure | PASS | Integration smoke test used a mocked NER result. |
+| Live spaCy NER | SKIP | `en_core_web_sm` is not installed in the review environment. |
+
+## Reproduce
+
+```bash
+pip install -r requirements.txt
+python -m spacy download en_core_web_sm
+python build_model.py
+python test_pipeline.py
+```
+
+## Important distinction
+
+The 0.5490 Macro F1 is from a fresh local rebuild. It is not claimed to reproduce the team's previously reported SVM Macro F1 of 0.5374. The two results must be reported separately.
+
+Live NER must still be tested after installing the spaCy language model. TF-IDF similarity is lexical similarity, not event verification. The Sentence-Transformer implementation from Person 7 remains a separate experiment and has not replaced the current TF-IDF integration.

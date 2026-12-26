@@ -56,7 +56,10 @@ def get_nlp(use_gazetteer=True, model=MODEL_NAME):
     """Load (and cache) the spaCy pipeline. Only NER is needed, so other parts are disabled."""
     key = (model, use_gazetteer)
     if key not in _NLP_CACHE:
-        nlp = spacy.load(model, disable=["tagger", "parser", "attribute_ruler", "lemmatizer"])
+        try:
+            nlp = spacy.load(model, disable=["tagger", "parser", "attribute_ruler", "lemmatizer"])
+        except OSError as exc:
+            raise RuntimeError("spaCy model is missing. Install it with: python -m spacy download " + model) from exc
         if use_gazetteer:
             ruler = nlp.add_pipe("entity_ruler", before="ner",
                                  config={"phrase_matcher_attr": "LOWER"})

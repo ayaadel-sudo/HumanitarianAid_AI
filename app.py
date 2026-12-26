@@ -1,7 +1,7 @@
 import pandas as pd
 import streamlit as st
 
-from main import HERE, analyze, load_corpus, summarize
+from main import HERE, analyze, load_corpus, summarize, resolve_data_file
 
 st.title("HumanitarianAid AI")
 
@@ -13,7 +13,7 @@ def corpus():
 
 @st.cache_data
 def summary():
-    texts = pd.read_csv(HERE / "test.csv", low_memory=False)["message"].fillna("").tolist()
+    texts = pd.read_csv(resolve_data_file("test.csv"), low_memory=False)["message"].fillna("").tolist()
     return summarize(texts)
 
 

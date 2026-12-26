@@ -1,5 +1,7 @@
-"""Rebuild the team's selected model (SVM) with the settings in Models.ipynb.
-Run once: python build_model.py   (needs train.csv and validation.csv)
+"""Rebuild the selected SVM with a vectorizer fitted in the same run.
+
+Run: python build_model.py
+The dataset resolver accepts CSVs in the repository root or team_work/person_1_dataset/.
 """
 import json
 from pathlib import Path
@@ -12,13 +14,13 @@ from sklearn.metrics import f1_score, precision_recall_curve
 from sklearn.multiclass import OneVsRestClassifier
 from sklearn.svm import LinearSVC
 
-from main import HERE, MODELS, clean
+from main import MODELS, clean, resolve_data_file
 
 
 def load(name):
-    df = pd.read_csv(HERE / name, low_memory=False)
+    df = pd.read_csv(resolve_data_file(name), low_memory=False)
     labels = df.loc[:, "related":"direct_report"].fillna(0).clip(0, 1).astype(int)
-    return df["message"].map(clean), labels
+    return df["message"].fillna("").map(clean), labels
 
 
 x_train, y_train = load("train.csv")
@@ -30,25 +32,25 @@ model = OneVsRestClassifier(
     LinearSVC(C=0.5, class_weight="balanced", random_state=42, max_iter=5000))
 model.fit(train_matrix, y_train[labels].values)
 
-# one threshold per label, chosen on the validation set
 scores = model.decision_function(vectorizer.transform(x_val))
 thresholds = []
 for j, label in enumerate(labels):
-    truth, threshold = y_val[label].values, 0.0
+    truth = y_val[label].values
+    threshold = 0.0
     if truth.sum():
-        p, r, t = precision_recall_curve(truth, scores[:, j])
-        f1 = 2 * p[:-1] * r[:-1] / np.maximum(p[:-1] + r[:-1], 1e-12)
-        threshold = float(t[int(np.argmax(f1))])
+        precision, recall, candidates = precision_recall_curve(truth, scores[:, j])
+        f1 = 2 * precision[:-1] * recall[:-1] / np.maximum(precision[:-1] + recall[:-1], 1e-12)
+        threshold = float(candidates[int(np.argmax(f1))])
     thresholds.append(threshold)
 
 MODELS.mkdir(exist_ok=True)
 joblib.dump(vectorizer, MODELS / "vectorizer.joblib", compress=3)
 joblib.dump(model, MODELS / "classifier.joblib", compress=3)
-(MODELS / "labels.json").write_text(json.dumps(labels))
-(MODELS / "thresholds.json").write_text(json.dumps(thresholds))
+(MODELS / "labels.json").write_text(json.dumps(labels), encoding="utf-8")
+(MODELS / "thresholds.json").write_text(json.dumps(thresholds), encoding="utf-8")
 
 x_test, y_test = load("test.csv")
 predicted = model.decision_function(vectorizer.transform(x_test)) >= np.array(thresholds)
 print("Labels:", len(labels), "| Features:", train_matrix.shape[1])
 print("Test Macro-F1:", round(f1_score(y_test[labels].values, predicted,
-                                       average="macro", zero_division=0), 4))
+                                      average="macro", zero_division=0), 4))
