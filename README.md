@@ -1,40 +1,89 @@
 # HumanitarianAid AI
 
-Submit an English report and get its categories, named entities and similar reports, plus a summary of frequent locations and categories.
+An NLP system for analyzing English humanitarian/disaster reports. Given a report, the integration layer can return predicted need categories, named entities (locations, organizations, people), similar reports, and a summary of frequent locations/categories.
 
-**Status:** the full pipeline works. The SVM is rebuilt with `build_model.py` until the team's saved files are available.
+> **Project status:** the integration code is in the repository, but a fresh clone is not self-contained yet. The dataset CSVs and trained model artifacts are intentionally excluded by `.gitignore`; add the required local files before running the full application. See [Setup](#setup).
 
-## Files
-Put these in one folder: `main.py`, `app.py`, `test_pipeline.py`, `preprocessing.py`, `ner.py`, `similarity.py`, `train.csv`, `validation.csv`, `test.csv`, `build_model.py`.
+## Pipeline
+
+1. **Preprocessing (Person 2):** normalize text, tokenize, remove stop words while preserving negation, and create the processed text used by downstream models.
+2. **Feature extraction (Person 3):** Bag of Words and TF-IDF unigram/bigram representations.
+3. **Classification (Persons 4–5):** multi-label Logistic Regression, Naive Bayes, and SVM experiments.
+4. **NER (Person 6):** spaCy plus a small dataset-specific place/organization rule layer.
+5. **Similarity (Person 7):** TF-IDF cosine similarity is currently called by the root integration script. A Sentence-Transformer embedding implementation is also present under `team_work/person 7/embeddings.py`, but is **not yet wired into the main application**.
+6. **System integration (Person 8):** command-line interface, Streamlit app, model loading, report analysis, summary, and end-to-end tests.
+
+## Repository layout
+
+- Root: integration modules (`main.py`, `app.py`, `ner.py`, `preprocessing.py`, `similarity.py`, `build_model.py`).
+- `team_work/`: team notebooks, documentation, and supporting work.
+- `TEST_RESULTS.md`: recorded test status and verification limitations.
+- `INTEGRATION_REVIEW.md`: Person 8 integration review and remaining actions.
 
 ## Setup
-    pip install pandas scikit-learn nltk spacy streamlit
-    python -m spacy download en_core_web_sm
 
-## Run
-    python build_model.py          # run once first
-    python main.py                 # type one report
-    python main.py --summary       # summary of test.csv
-    streamlit run app.py           # web interface
-    python test_pipeline.py        # tests
+Use Python 3.10 or 3.11 in a virtual environment.
 
-## Model
-LinearSVC (C=0.5, balanced), TF-IDF unigrams and bigrams, one threshold per label, 34 labels. Settings come from the team's `Models.ipynb`.
+```bash
+python -m venv .venv
+# Windows:
+.venv\\Scripts\\activate
+# macOS/Linux:
+source .venv/bin/activate
 
-## Interfaces
-| Function | Input | Output |
-|---|---|---|
-| `preprocess_text(text)` | str | dict, uses `processed_text` |
-| `extract_entities(text)` | original str | dict: `locations`, `organizations`, `persons` |
-| `compute_tfidf_similarity(df, column, query_index, top_n)` | DataFrame | list of `index`, `text`, `score` |
+pip install -r requirements.txt
+python -m spacy download en_core_web_sm
+```
 
-## Demo (about 3 minutes)
-1. Submit: "We are trapped at Delmas 33 in Port-au-Prince, we need water and food."
-2. Explain the entities and the similar reports.
-3. Submit an empty report to show error handling.
-4. Open the summary.
+### Required local data
 
-## Limitations
-- English only.
-- A high similarity score does not mean two reports describe the same event.
-- Location counts depend on NER accuracy.
+Place these files beside `main.py` (repository root):
+
+- `train.csv`
+- `validation.csv`
+- `test.csv`
+
+They are not committed because CSV files are ignored by `.gitignore`. The expected split sizes are 21,046 training rows, 2,573 validation rows, and 2,629 test rows. Each file must contain a `message` column and the target-label columns.
+
+### Build and run
+
+```bash
+python build_model.py
+python main.py --report "We are trapped at Delmas 33 in Port-au-Prince, we need water and food. Red Cross please help."
+python main.py --summary
+streamlit run app.py
+python test_pipeline.py
+```
+
+The model build creates local files under `models/` (`vectorizer.joblib`, `classifier.joblib`, `labels.json`, and `thresholds.json`). These generated artifacts are also ignored by Git and must be rebuilt locally.
+
+## Model selection
+
+The team's saved test-set comparison reports:
+
+| Model | Macro F1 | Weighted F1 | Micro F1 | Macro Recall |
+|---|---:|---:|---:|---:|
+| Logistic Regression | 0.5109 | 0.7293 | 0.6842 | **0.6892** |
+| Naive Bayes | 0.3490 | 0.6267 | 0.5471 | 0.4360 |
+| **SVM** | **0.5374** | **0.7510** | **0.7224** | 0.6288 |
+
+SVM is the strongest overall candidate on Macro F1, Weighted F1, and Micro F1, and it has the best per-label F1 for 26 of 34 labels. Logistic Regression has higher Macro Recall, so model choice depends on the evaluation priority. Rare labels remain difficult; do not describe the classifier as perfect.
+
+The integration rebuild script uses a balanced `OneVsRestClassifier(LinearSVC(C=0.5))` with one threshold per label selected on validation data. The test-set metrics above come from the team's comparison CSV; rebuilding the model locally does not automatically reproduce those exact scores unless preprocessing, features, labels, and split order match the model experiment.
+
+## Important limitations / pending integration work
+
+- English-language text only.
+- The NER module's manual review found locations more reliable than organizations or persons. Use locations as the main geographic signal; do not use person extraction for operational decisions.
+- The place gazetteer is hand-built for this dataset and will not generalize automatically.
+- TF-IDF similarity is lexical similarity, not proof that two reports describe the same event or location.
+- Person 7's Sentence-Transformer embedding implementation is present but not yet integrated into the app's default similarity path.
+- Data CSVs and trained model artifacts are not committed; a fresh clone needs the local setup above.
+- See `INTEGRATION_REVIEW.md` for specific checks and remaining work.
+
+## Demo flow
+
+1. Submit a short report requesting water/food and mentioning a location.
+2. Explain the predicted categories separately from extracted entities.
+3. Show the most similar reports and clarify that similarity is not event verification.
+4. Show the summary and explain that counts refer to reports/messages, not unique affected people.
