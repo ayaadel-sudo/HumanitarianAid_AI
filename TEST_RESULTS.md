@@ -3,7 +3,7 @@
 **Review date:** 2026-12-26  
 **Role:** Person 8 — System Integration, Testing, and Final Summary
 
-The tests were rerun using the uploaded dataset splits placed in `team_work/person_1_dataset/`. The SVM was rebuilt with a vectorizer fitted in the same run.
+The recorded local verification used the uploaded dataset splits placed in `team_work/person_1_dataset/`. The SVM was rebuilt with a vectorizer fitted in the same run. The current test script contains 12 checks when model artifacts are present: 11 passed and the live spaCy NER check was skipped because the language model was unavailable in that review environment.
 
 | Check | Result | Notes |
 |---|---|---|
