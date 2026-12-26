@@ -10,7 +10,8 @@ import joblib
 import numpy as np
 import pandas as pd
 from sklearn.feature_extraction.text import TfidfVectorizer
-from sklearn.metrics import (f1_score, precision_recall_curve, precision_score,\n                             recall_score, hamming_loss)
+from sklearn.metrics import (f1_score, precision_recall_curve, precision_score,
+                             recall_score, hamming_loss)
 from sklearn.multiclass import OneVsRestClassifier
 from sklearn.svm import LinearSVC
 
